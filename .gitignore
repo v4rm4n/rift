@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-demo
+.env
+test-results
+playwright-report
+*.log
+client_secret*.json

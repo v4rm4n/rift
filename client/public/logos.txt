@@ -1,0 +1,3 @@
+The logos under Settings, Integrations come from simple-icons (https://simpleicons.org), released under
+CC0 1.0. GitLab, GitHub, Google Calendar, Google Drive, Figma, Notion and Sentry are trademarks of their
+owners. They are shown to say what Rift works with or is meant to, not that anyone endorses it.

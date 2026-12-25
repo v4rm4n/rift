@@ -1,0 +1,4 @@
+Excalifont, Copyright (c) 2024 by Excalidraw. Released under the SIL Open Font
+License 1.1 (see https://plus.excalidraw.com/excalifont and
+https://openfontlicense.org). Files are the unmodified subsets shipped in the
+@excalidraw/excalidraw npm package.

@@ -1,0 +1,10 @@
+.git
+.env
+node_modules
+dist
+dist-demo
+test-results
+playwright-report
+_*.mjs
+client_secret*.json
+docs

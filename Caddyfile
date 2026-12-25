@@ -1,0 +1,7 @@
+# With RIFT_DOMAIN set this is the domain: Caddy gets and renews its certificate by itself,
+# serves it on 443 and sends port 80 there. Without one it is :80, plain http.
+{$RIFT_SITE} {
+	@secure protocol https
+	header @secure Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:3000
+}

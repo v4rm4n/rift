@@ -1,0 +1,92 @@
+# Local:       docker compose up -d --build
+# Server:      docker compose --profile prod up -d --build   (http on port 80; https on 443 once RIFT_DOMAIN is set)
+name: rift
+
+# Docker keeps every line a container prints, for ever, unless told otherwise. This is 30 MB each at most.
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_USER: rift
+      POSTGRES_DB: rift
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U rift -d rift
+      interval: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: rift
+    init: true
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: rift
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: rift
+      RIFT_URL: ${RIFT_DOMAIN:+https://}${RIFT_DOMAIN:-}
+      RIFT_ADMIN_EMAIL: ${RIFT_ADMIN_EMAIL:-}
+      RIFT_ADMIN_PASSWORD: ${RIFT_ADMIN_PASSWORD:-}
+      RIFT_ADMIN_NAME: ${RIFT_ADMIN_NAME:-}
+      # Signing in with Google. Stays off until both keys are set in .env.
+      RIFT_GOOGLE_ID: ${RIFT_GOOGLE_ID:-}
+      RIFT_GOOGLE_SECRET: ${RIFT_GOOGLE_SECRET:-}
+      RIFT_GOOGLE_DOMAINS: ${RIFT_GOOGLE_DOMAINS:-}
+      # Sending invites by email. Stays off until a server and a sender are set in .env.
+      RIFT_SMTP_HOST: ${RIFT_SMTP_HOST:-}
+      RIFT_SMTP_PORT: ${RIFT_SMTP_PORT:-}
+      RIFT_SMTP_USER: ${RIFT_SMTP_USER:-}
+      RIFT_SMTP_PASSWORD: ${RIFT_SMTP_PASSWORD:-}
+      RIFT_MAIL_FROM: ${RIFT_MAIL_FROM:-}
+      # Tasks that follow GitLab. Stays off until a key is set in .env.
+      RIFT_GITLAB_KEY: ${RIFT_GITLAB_KEY:-}
+      RIFT_GITLAB_URL: ${RIFT_GITLAB_URL:-}
+      # Where people find the source code of this Rift, if it isn't the original.
+      RIFT_SOURCE_URL: ${RIFT_SOURCE_URL:-}
+      # Separate accounts for teams. Stays off unless this is "on".
+      RIFT_TEAMS: ${RIFT_TEAMS:-}
+      # Safe because the port below only listens on this machine, and Caddy sets the client address itself.
+      RIFT_TRUST_PROXY: "on"
+    ports:
+      - 127.0.0.1:${RIFT_PORT:-3000}:3000
+    stop_grace_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [prod]
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      # No domain set: plain http on port 80, for any address this machine has.
+      RIFT_SITE: ${RIFT_DOMAIN:-:80}
+    ports:
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db:
+  caddy-data:
+  caddy-config:
